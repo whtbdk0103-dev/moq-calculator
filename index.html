@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>이샤 굿즈 MOQ 계산기 v3</title>
+  <style>
+    :root { --bg:#f7f8fb; --card:#ffffff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb; --accent:#4f7cff; --good:#0f9f6e; --bad:#e5484d; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 18px; }
+    header { text-align:center; margin-bottom:24px; }
+    h1 { margin:0 0 8px; font-size: clamp(28px, 4vw, 44px); }
+    .sub { color:var(--muted); line-height:1.6; }
+    .grid { display:grid; grid-template-columns: 1fr 1fr; gap:18px; align-items:start; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; box-shadow: 0 8px 24px rgba(31,41,55,.06); }
+    .mini-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    h2 { font-size:20px; margin:0 0 14px; }
+    h3 { font-size:15px; margin:20px 0 10px; color:#334155; }
+    label { display:block; font-weight:700; margin:14px 0 6px; }
+    input { width:100%; padding:12px 14px; border:1px solid var(--line); border-radius:12px; font-size:16px; }
+    input:focus { outline:2px solid rgba(79,124,255,.2); border-color:var(--accent); }
+    .hint { color:var(--muted); font-size:13px; margin-top:5px; line-height:1.45; }
+    .check { display:flex; gap:8px; align-items:center; margin-top:12px; font-weight:700; }
+    .check input { width:auto; }
+    .results { display:grid; gap:10px; }
+    .row { display:flex; justify-content:space-between; gap:14px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); }
+    .row:last-child { border-bottom:none; }
+    .name { color:var(--muted); }
+    .value { font-weight:800; font-size:18px; text-align:right; }
+    .profit { font-size:28px; }
+    .good { color:var(--good); }
+    .bad { color:var(--bad); }
+    .note { margin-top:16px; padding:14px; border-radius:14px; background:#f0f4ff; color:#334155; line-height:1.6; }
+    .formula { margin-top:18px; color:var(--muted); line-height:1.7; font-size:14px; }
+    .bar-wrap { margin-top:12px; display:grid; gap:10px; }
+    .bar-line { display:grid; grid-template-columns: 92px 1fr 54px; gap:10px; align-items:center; font-size:13px; color:var(--muted); }
+    .bar { height:9px; border-radius:999px; background:#edf2ff; overflow:hidden; }
+    .fill { height:100%; background:var(--accent); border-radius:999px; }
+    button { margin-top:14px; width:100%; border:0; border-radius:14px; padding:13px 16px; background:var(--accent); color:white; font-size:16px; font-weight:800; cursor:pointer; }
+    button:hover { filter: brightness(.96); }
+    footer { text-align:center; color:var(--muted); margin-top:18px; font-size:13px; }
+    @media (max-width: 760px) { .grid, .mini-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>이샤 굿즈 MOQ 계산기 v3</h1>
+      <div class="sub">굿즈 제작 시 MOQ, 고정비, 단가, 판매가를 넣어 대략적인 손익분기점과 예상 재고를 계산합니다.<br>※ 실제 제작 판단용이 아니라 방송용 재미 계산기입니다.</div>
+    </header>
+
+    <main class="grid">
+      <section class="card">
+        <h2>입력값</h2>
+
+        <h3>수량·판매 조건</h3>
+        <div class="mini-grid">
+          <div>
+            <label>MOQ / 제작 수량</label>
+            <input id="moq" type="number" value="100" min="1">
+            <div class="hint">업체에서 요구하는 최소 발주 수량</div>
+          </div>
+          <div>
+            <label>예상 판매 수량</label>
+            <input id="expectedSales" type="number" value="60" min="0">
+            <div class="hint">실제로 팔릴 것 같은 수량</div>
+          </div>
+        </div>
+
+        <div class="mini-grid">
+          <div>
+            <label>제작 단가 / 개당</label>
+            <input id="unitCost" type="number" value="2500" min="0">
+          </div>
+          <div>
+            <label>포장비 / 개당</label>
+            <input id="packCost" type="number" value="500" min="0">
+          </div>
+        </div>
+
+        <div class="mini-grid">
+          <div>
+            <label>판매가</label>
+            <input id="price" type="number" value="8000" min="0">
+          </div>
+          <div>
+            <label>불량률 (%)</label>
+            <input id="defectRate" type="number" value="3" min="0" max="100" step="0.1">
+          </div>
+        </div>
+
+        <h3>고정비 상세</h3>
+        <div class="mini-grid">
+          <div>
+            <label>일러스트 외주비</label>
+            <input id="artCost" type="number" value="500000" min="0">
+          </div>
+          <div>
+            <label>디자인 편집비</label>
+            <input id="designCost" type="number" value="0" min="0">
+          </div>
+          <div>
+            <label>샘플 제작비</label>
+            <input id="sampleCost" type="number" value="30000" min="0">
+          </div>
+          <div>
+            <label>초기 배송비</label>
+            <input id="initialShipCost" type="number" value="20000" min="0">
+          </div>
+          <div>
+            <label>포장 자재비</label>
+            <input id="materialCost" type="number" value="50000" min="0">
+          </div>
+        </div>
+        <div class="hint">온라인 판매 기준이라 행사 참가비는 제외했습니다.</div>
+
+        <h3>내 인건비</h3>
+        <div class="mini-grid">
+          <div>
+            <label>작업 시간</label>
+            <input id="workHours" type="number" value="0" min="0" step="0.5">
+          </div>
+          <div>
+            <label>시급</label>
+            <input id="hourlyWage" type="number" value="10030" min="0">
+          </div>
+        </div>
+        <label class="check"><input id="includeLabor" type="checkbox"> 인건비 포함</label>
+        <div class="hint">체크하면 제작자의 노동 가치가 갑자기 적자로 말을 걸어옵니다.</div>
+
+        <button onclick="resetSample()">예시값으로 초기화</button>
+      </section>
+
+      <section class="card">
+        <h2>계산 결과</h2>
+        <div class="results">
+          <div class="row"><span class="name">총 고정비</span><span class="value" id="fixedTotal">-</span></div>
+          <div class="row"><span class="name">인건비</span><span class="value" id="laborTotal">-</span></div>
+          <div class="row"><span class="name">총 제작 비용</span><span class="value" id="totalCost">-</span></div>
+          <div class="row"><span class="name">판매 가능 수량</span><span class="value" id="sellableQty">-</span></div>
+          <div class="row"><span class="name">개당 실질 원가</span><span class="value" id="realUnitCost">-</span></div>
+          <div class="row"><span class="name">손익분기 판매 수량</span><span class="value" id="breakEvenQty">-</span></div>
+          <div class="row"><span class="name">예상 매출</span><span class="value" id="revenue">-</span></div>
+          <div class="row"><span class="name">예상 재고</span><span class="value" id="stock">-</span></div>
+          <div class="row"><span class="name">예상 이익 / 손실</span><span class="value profit" id="profit">-</span></div>
+        </div>
+        <div class="note" id="comment">계산 중...</div>
+
+        <h3>고정비 비중</h3>
+        <div class="bar-wrap" id="fixedBars"></div>
+
+        <div class="formula">
+          총고정비 = 일러스트 + 디자인 + 샘플 + 초기배송 + 포장자재<br>
+          총비용 = MOQ × 제작단가 + MOQ × 포장비 + 총고정비 + 선택 인건비<br>
+          판매가능수량 = MOQ × (1 - 불량률)<br>
+          손익분기수량 = 총비용 ÷ 판매가<br>
+          예상이익 = 예상매출 - 총비용
+        </div>
+      </section>
+    </main>
+
+    <footer>이 계산기는 제작자의 눈물, 재고 보관 스트레스, 다음 굿즈 재투자율을 반영하지 않습니다.</footer>
+  </div>
+
+  <script>
+    const ids = ["moq", "unitCost", "packCost", "price", "expectedSales", "defectRate", "artCost", "designCost", "sampleCost", "initialShipCost", "materialCost", "workHours", "hourlyWage", "includeLabor"];
+    ids.forEach(id => document.getElementById(id).addEventListener("input", calc));
+    document.getElementById("includeLabor").addEventListener("change", calc);
+
+    const won = n => Math.round(n).toLocaleString("ko-KR") + "원";
+    const qty = n => Math.ceil(n).toLocaleString("ko-KR") + "개";
+    function num(id) { return Number(document.getElementById(id).value) || 0; }
+
+    function fixedItems() {
+      return [
+        ["외주비", num("artCost")],
+        ["디자인", num("designCost")],
+        ["샘플", num("sampleCost")],
+        ["초기배송", num("initialShipCost")],
+        ["포장자재", num("materialCost")]
+      ];
+    }
+
+    function calc() {
+      const moq = num("moq");
+      const unitCost = num("unitCost");
+      const packCost = num("packCost");
+      const price = num("price");
+      const expectedSalesRaw = num("expectedSales");
+      const defectRate = Math.min(Math.max(num("defectRate"), 0), 100) / 100;
+      const items = fixedItems();
+      const fixedCost = items.reduce((sum, item) => sum + item[1], 0);
+      const laborCost = document.getElementById("includeLabor").checked ? num("workHours") * num("hourlyWage") : 0;
+
+      const totalCost = moq * unitCost + moq * packCost + fixedCost + laborCost;
+      const sellableQty = Math.floor(moq * (1 - defectRate));
+      const realUnitCost = sellableQty > 0 ? totalCost / sellableQty : 0;
+      const breakEvenQty = price > 0 ? Math.ceil(totalCost / price) : 0;
+      const expectedSales = Math.min(expectedSalesRaw, sellableQty);
+      const revenue = expectedSales * price;
+      const profit = revenue - totalCost;
+      const stock = Math.max(sellableQty - expectedSales, 0);
+
+      document.getElementById("fixedTotal").textContent = won(fixedCost);
+      document.getElementById("laborTotal").textContent = won(laborCost);
+      document.getElementById("totalCost").textContent = won(totalCost);
+      document.getElementById("sellableQty").textContent = sellableQty.toLocaleString("ko-KR") + "개";
+      document.getElementById("realUnitCost").textContent = won(realUnitCost);
+      document.getElementById("breakEvenQty").textContent = price > 0 ? qty(breakEvenQty) : "판매가 필요";
+      document.getElementById("revenue").textContent = won(revenue);
+      document.getElementById("stock").textContent = stock.toLocaleString("ko-KR") + "개";
+
+      const profitEl = document.getElementById("profit");
+      profitEl.textContent = won(profit);
+      profitEl.className = "value profit " + (profit >= 0 ? "good" : "bad");
+
+      const bars = document.getElementById("fixedBars");
+      bars.innerHTML = items.map(([name, value]) => {
+        const pct = fixedCost > 0 ? (value / fixedCost * 100) : 0;
+        return `<div class="bar-line"><span>${name}</span><div class="bar"><div class="fill" style="width:${pct}%"></div></div><span>${pct.toFixed(1)}%</span></div>`;
+      }).join("");
+
+      const comment = document.getElementById("comment");
+      const artShare = fixedCost > 0 ? num("artCost") / fixedCost : 0;
+      if (price <= 0) comment.textContent = "판매가가 0원이면 사랑은 남지만 손익분기점은 사라집니다.";
+      else if (breakEvenQty > sellableQty) comment.textContent = "판매 가능 수량을 전부 팔아도 본전 도달이 어렵습니다. 판매가나 단가 조정이 필요해 보입니다.";
+      else if (profit < 0 && laborCost > 0) comment.textContent = `인건비를 포함하자 적자 구간입니다. 창작자의 노동 가치는 생각보다 강력합니다.`;
+      else if (profit < 0) comment.textContent = `본전까지 ${breakEvenQty.toLocaleString("ko-KR")}개 판매가 필요합니다. 현재 예상 판매량으로는 적자 구간입니다.`;
+      else if (artShare >= 0.7) comment.textContent = "흑자 구간입니다. 다만 고정비의 대부분이 외주비입니다. 결론: 결국 그림값이었습니다.";
+      else if (stock > 0) comment.textContent = "흑자 구간입니다. 다만 남은 재고는 다음 방송의 눈물 버튼이 될 수 있습니다.";
+      else comment.textContent = "완판 기준 흑자입니다. 하지만 다음 굿즈에 재투자하면 다시 0원부터 시작합니다.";
+    }
+
+    function resetSample() {
+      const sample = {
+        moq:100, unitCost:2500, packCost:500, price:8000, expectedSales:60, defectRate:3,
+        artCost:500000, designCost:0, sampleCost:30000, initialShipCost:20000, materialCost:50000,
+        workHours:0, hourlyWage:10030
+      };
+      Object.entries(sample).forEach(([id, value]) => document.getElementById(id).value = value);
+      document.getElementById("includeLabor").checked = false;
+      calc();
+    }
+    calc();
+  </script>
+</body>
+</html>
